@@ -1,33 +1,40 @@
+import logging
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 
-import pandas as pd
-import joblib
+from api.ml.model_loader import ModelLoader
+from api.routes.v1 import health, predict
 
-from tensorflow.keras.models import load_model
+# Configurar logging
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+logger = logging.getLogger(__name__)
 
-import os
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Lifespan context manager for startup and shutdown events.
+    Ensures that ML models are loaded exactly once when the API starts.
+    """
+    logger.info("Starting up DeepAudit API...")
+    try:
+        ModelLoader.load_artifacts()
+    except Exception as e:
+        logger.error(f"Failed to load ML artifacts during startup: {e}")
+    yield
+    logger.info("Shutting down DeepAudit API...")
 
-# =========================
-# CARREGAR MODELO E SCALER
-# =========================
+app = FastAPI(
+    title="DeepAudit AI API",
+    description="Professional Antifraud AI Engine. Developed for integration with FluxMind AI Agents.",
+    version="1.0.0",
+    lifespan=lifespan,
+    contact={
+        "name": "Karina Santos",
+    }
+)
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-model = load_model(os.path.join(BASE_DIR, "fraud_model.keras"))
-scaler = joblib.load(os.path.join(BASE_DIR, "scaler.pkl"))
-
-# =========================
-# INICIAR API
-# =========================
-
-app = FastAPI()
-
-# =========================
-# LIBERAR CORS
-# =========================
-
+# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -36,50 +43,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# =========================
-# MODELO DOS DADOS
-# =========================
+# Roteadores (/api/v1)
+app.include_router(health.router, prefix="/api/v1")
+app.include_router(predict.router, prefix="/api/v1")
 
-class Transaction(BaseModel):
-    valor_transacao: float
-    hora_transacao: int
-    limite_credito: float
-    transacoes_anteriores: int
-
-# =========================
-# ROTA HOME
-# =========================
-
-@app.get("/")
-def home():
-    return {
-        "status": "API ONLINE"
-    }
-
-# =========================
-# ROTA DE PREVISÃO
-# =========================
-
-@app.post("/predict")
-def predict(transaction: Transaction):
-
-    # TRANSFORMAR EM DATAFRAME
-    data = pd.DataFrame([{
-        "valor_transacao": transaction.valor_transacao,
-        "hora_transacao": transaction.hora_transacao,
-        "limite_credito": transaction.limite_credito,
-        "transacoes_anteriores": transaction.transacoes_anteriores
-    }])
-
-    # NORMALIZAR
-    data_scaled = scaler.transform(data)
-
-    # PREVISÃO
-    prediction = model.predict(data_scaled)
-
-    probability = float(prediction[0][0])
-
-    return {
-        "fraude_probabilidade": probability,
-        "fraude_detectada": probability > 0.5
-    }
+@app.get("/", include_in_schema=False)
+def root():
+    return {"message": "Welcome to DeepAudit AI API. Visit /docs for Swagger documentation."}
