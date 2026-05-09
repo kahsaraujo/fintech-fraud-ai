@@ -21,7 +21,7 @@ export default function Home() {
   });
 
   useEffect(() => {
-    fetch("https://deepaudit-api-de9j.onrender.com/")
+    fetch("https://deepaudit-api-qa7p.onrender.com")
       .then(() => setStatus("online"))
       .catch(() => setStatus("offline"));
   }, []);
@@ -55,7 +55,7 @@ export default function Home() {
 
     setTimeout(async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/predict", {
+        const res = await fetch("https://deepaudit-api-qa7p.onrender.com/predict", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(form),
