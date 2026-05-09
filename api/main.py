@@ -7,12 +7,16 @@ import joblib
 
 from tensorflow.keras.models import load_model
 
+import os
+
 # =========================
 # CARREGAR MODELO E SCALER
 # =========================
 
-model = load_model("fraud_model.keras")
-scaler = joblib.load("scaler.pkl")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+model = load_model(os.path.join(BASE_DIR, "fraud_model.keras"))
+scaler = joblib.load(os.path.join(BASE_DIR, "scaler.pkl"))
 
 # =========================
 # INICIAR API

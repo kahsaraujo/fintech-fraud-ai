@@ -21,8 +21,8 @@ export default function Home() {
   });
 
   useEffect(() => {
-    fetch("https://deepaudit-api-qa7p.onrender.com")
-      .then(() => setStatus("online"))
+    fetch("https://deepaudit-api-qa7p.onrender.com/")
+      .then((res) => setStatus(res.ok ? "online" : "offline"))
       .catch(() => setStatus("offline"));
   }, []);
 
